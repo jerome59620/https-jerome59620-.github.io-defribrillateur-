@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur DAE</title>
+<style>
+  body{font-family:sans-serif;background:#f0f2f5;margin:0;padding:0}
+  .container{max-width:900px;margin:auto;padding:12px}
+  button{padding:8px 12px;margin:4px;border-radius:6px;border:none;background:#3b82f6;color:white;cursor:pointer}
+  button:hover{opacity:0.85}
+  .card{background:white;padding:12px;margin-top:12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Simulateur DAE</h1>
+  <button onclick="startScenario()">Démarrer le scénario</button>
+</div>
+
+<!-- Audio intégrés -->
+<audio id="audio-bip" src="data:audio/wav;base64,//uQxA...BIP_BASE64..."></audio>
+<audio id="audio-choc" src="data:audio/wav;base64,//uQxA...SHOCK_BASE64..."></audio>
+<audio id="audio-metronome" src="data:audio/wav;base64,//uQxA...METRO_BASE64..."></audio>
+
+<!-- Dashboard -->
+<div class="container">
+  <div class="card">
+    <h2>Tableau de bord formateur</h2>
+    <div class="dash-card">
+      <div>Temps de réaction : <span id="metric-reaction">--</span></div>
+      <div>Temps jusqu'aux électrodes : <span id="metric-to-pad">--</span></div>
+      <div>Chocs : <span id="metric-shocks">0</span></div>
+      <div>Cycles RCR : <span id="
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur DAE</title>
+<style>
+  body{font-family:sans-serif;background:#f0f2f5;margin:0;padding:0}
+  .container{max-width:900px;margin:auto;padding:12px}
+  button{padding:8px 12px;margin:4px;border-radius:6px;border:none;background:#3b82f6;color:white;cursor:pointer}
+  button:hover{opacity:0.85}
+  .card{background:white;padding:12px;margin-top:12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Simulateur DAE</h1>
+  <button onclick="startScenario()">Démarrer le scénario</button>
+</div>
+
+<!-- Audio intégrés -->
+<audio id="audio-bip" src="data:audio/wav;base64,//uQxA...BIP_BASE64..."></audio>
+<audio id="audio-choc" src="data:audio/wav;base64,//uQxA...SHOCK_BASE64..."></audio>
+<audio id="audio-metronome" src="data:audio/wav;base64,//uQxA...METRO_BASE64..."></audio>
+
+<!-- Dashboard -->
+<div class="container">
+  <div class="card">
+    <h2>Tableau de bord formateur</h2>
+    <div class="dash-card">
+      <div>Temps de réaction : <span id="metric-reaction">--</span></div>
+      <div>Temps jusqu'aux électrodes : <span id="metric-to-pad">--</span></div>
+      <div>Chocs : <span id="metric-shocks">0</span></div>
+      <div>Cycles RCR : <span id="metric-cprcycles">0</span></div>
+      <div>Score pédagogique : <span id="metric-score">--</span></div>
+    </div>
+    <button id="resetMetrics">Réinitialiser métriques</button>
+    <button id="exportMetrics">Exporter rapport CSV</button>
+  </div>
+</div>
+
+<script>
+// Synthèse vocale féminine FR
+let selectedVoice=null;
+function loadVoices(){
+  const voices=speechSynthesis.getVoices();
+  selectedVoice=voices.find(v=>v.lang.startsWith('fr')&&(v.name.toLowerCase().includes('female')||v.name.toLowerCase().includes('femme')))||voices.find(v=>v.lang.startsWith('fr'));
+}
+speechSynthesis.onvoiceschanged=loadVoices;
+loadVoices();
+function speak(text){
+  if(!selectedVoice) loadVoices();
+  const utter=new SpeechSynthesisUtterance(text);
+  utter.voice=selectedVoice;
+  utter.rate=1;
+  utter.pitch=1;
+  speechSynthesis.speak(utter);
+}
+
+// Variables simulateur
+let logs=[];
+let _reactionLog=[];
+let victim={breathing:false,pulse:false,rhythm:'FV'};
+let metronomeInterval=null;
+const MODE={REALISTE:'realiste',PEDAGOGIQUE:'pedagogique',EXAMEN:'examen'};
+let currentMode=MODE.REALISTE;
+
+// Fonctions DAE
+function playAudio(id){const a=document.getElementById(id);if(a){a.currentTime=0;a.play();}}
+function daeSpeak(step){
+  const lines={
+    analyse:"Analyse en cours. Ne touchez pas le patient.",
+    electrodes:"Placez les électrodes sur la poitrine nue du patient.",
+    prepare:"Préparez-vous à délivrer un choc.",
+    press:"Appuyez sur le bouton pour délivrer le choc.",
+    rcp:"Commencez la réanimation cardio-pulmonaire.",
+    finished:"Fin du cycle. Continuez à suivre les instructions."
+  };
+  if(lines[step]) speak(lines[step]);
+}
+
+function startScenario(){
+  log("Scénario démarré");
+  setTimeout(()=>{daeSpeak('analyse'); playAudio('audio-bip');},500);
+  setTimeout(()=>{daeSpeak('electrodes');},2500);
+  setTimeout(()=>{daeSpeak('prepare');},4500);
+  setTimeout(()=>{applyShock();},6000);
+}
+
+function applyShock(){
+  playAudio('audio-choc'); daeSpeak('press');
+  setTimeout(()=>{
+    victim.rhythm='NSR';
+    startRCP();
+  },1500);
+}
+
+function startRCP(){
+  daeSpeak('rcp');
+  metronomeInterval=setInterval(()=>playAudio('audio-metronome'),545);
+}
+function stopRCP(){clearInterval(metronomeInterval);}
+
+// Logs
+function log(action){
+  const t=new Date().toISOString();
+  logs.push({time:t,action});
+  computeMetrics();
+}
+
+// Dashboard métriques
+function computeMetrics(){
+  const reactionSec=(_reactionLog.length>0?_reactionLog[_reactionLog.length-1]:null);
+  document.getElementById('metric-reaction').textContent=reactionSec?reactionSec+' s':'--';
+  document.getElementById('metric-to-pad').textContent='--';
+  document.getElementById('metric-shocks').textContent=0;
+  document.getElementById('metric-cprcycles').textContent=0;
+  document.getElementById('metric-score').textContent='--';
+}
+
+// Buttons
+document.getElementById('resetMetrics').addEventListener('click',()=>{_reactionLog=[];computeMetrics();});
+document.getElementById('exportMetrics').addEventListener('click',()=>{
+  let csv='time,action\n'+logs.map(l=>`${l.time},${l.action}`).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='simulateur_dae.csv';a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
